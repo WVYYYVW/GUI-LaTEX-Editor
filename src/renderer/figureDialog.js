@@ -186,7 +186,7 @@ export function initFigureDialog(deps) {
     const s = spec;
     return `
       <section><h3>画像</h3>
-        <div class="ld-row"><button data-choose-image class="primary">画像を選ぶ…</button><span class="fig-file">${esc(s.file || '未選択')}</span></div>
+        <div class="ld-row"><button data-choose-image class="primary">画像を選ぶ…</button><span class="fig-file">${esc(String(s.file || '').startsWith('data:') ? '（問題集ファイルの中の画像）' : s.file || '未選択')}</span></div>
         <div class="ld-slider"><span class="ld-k">幅</span><input type="range" data-g="width" min="10" max="100" step="5" value="${s.width}"><output>${s.width}</output><span class="unit">%</span></div>
         <div class="ld-row"><span class="ld-k">配置</span>
           <div class="seg">${[['left', '左'], ['center', '中央'], ['right', '右']].map(([k, n]) => `<button data-align="${k}" class="${s.align === k ? 'on' : ''}">${n}</button>`).join('')}</div>

@@ -12,6 +12,29 @@
     <div id="app">
       <!-- ツールバー -->
       <header class="toolbar">
+        <div class="tb-group web-only">
+          <button id="web-menu-btn" title="ファイル・取り込み・表示などのメニュー" aria-haspopup="menu">メニュー ▾</button>
+          <div id="web-menu" class="web-menu hidden" role="menu">
+            <button data-menu="new">新規</button>
+            <button data-menu="open">開く…（Ctrl/⌘+O）</button>
+            <button data-menu="save">保存（Ctrl/⌘+S）</button>
+            <button data-menu="save-as">名前を付けて保存…</button>
+            <hr />
+            <button data-menu="compile-pdf">PDF を作成…</button>
+            <button data-menu="print-pdf">簡易PDF（印刷して PDF に保存）</button>
+            <button data-menu="export-tex">LaTeX ファイル（.tex）を保存</button>
+            <hr />
+            <button data-menu="import-docx">Word（.docx）から問題集を取り込む…</button>
+            <button data-menu="import-docx-solution">Word（.docx）を今の問題の解答として取り込む…</button>
+            <hr />
+            <button data-menu="add-problem">問題を追加</button>
+            <button data-menu="problem-table">問題の一覧表</button>
+            <button data-menu="smart-paste">AI の回答を貼り付け</button>
+            <button data-menu="ai-prompt">AI に渡すプロンプトを作る</button>
+            <hr />
+            <a href="https://github.com/WVYYYVW/GUI-LaTEX-Editor/releases/latest" target="_blank" rel="noopener">デスクトップ版をダウンロード</a>
+          </div>
+        </div>
         <div class="tb-group">
           <button data-action="new" title="新規 (Ctrl/⌘+N)">新規</button>
           <button data-action="open" title="開く (Ctrl/⌘+O)">開く</button>
@@ -543,7 +566,7 @@
           <label>裏表紙の注意（1 行に 1 項目。空なら裏表紙なし。「|」で始まる行は表）<textarea name="cover.backNotes" rows="3" data-cover-extra></textarea></label>
           <label class="check"><input name="cover.pageNumber" type="checkbox" data-cover-extra /> 表紙にもページ番号を付ける（次のページを 2 ページ目にする）</label>
         </fieldset>
-        <fieldset>
+        <fieldset class="desktop-only">
           <legend>TeX 環境（PDF 作成）</legend>
           <div class="engine-row">
             <input name="enginePath" type="text" placeholder="自動検出" />
@@ -562,6 +585,21 @@
           <button type="submit" class="primary">OK</button>
         </div>
       </form>
+    </div>
+
+    <!-- Web 版の PDF 作成 -->
+    <div id="webpdf-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="wp-title">
+      <div class="modal webpdf-modal">
+        <h2 id="wp-title">PDF を作る（Web 版）</h2>
+        <p class="hint">Web 版ではこのブラウザの中で LaTeX を組めないので、次のどれかで PDF にします。</p>
+        <div class="wp-choices">
+          <button id="wp-overleaf" type="button" class="primary"><b>Overleaf で組む</b><span>LaTeX をそのまま Overleaf（オンラインの LaTeX エディタ）の新しいプロジェクトとして開き、LuaLaTeX で組みます。Overleaf のアカウント（無料）が要ります。</span></button>
+          <button id="wp-print" type="button"><b>簡易PDF</b><span>プレビューをそのまま印刷し、「PDF に保存」を選びます。TeX は要りませんが、見た目は PDF 作成と少し違います。</span></button>
+          <button id="wp-tex" type="button"><b>.tex を保存</b><span>手元の TeX（LuaLaTeX）でコンパイルできる LaTeX ファイルを保存します。</span></button>
+        </div>
+        <p class="hint">デスクトップ版なら、手元の TeX でそのまま PDF を作れます（<a href="https://github.com/WVYYYVW/GUI-LaTEX-Editor/releases/latest" target="_blank" rel="noopener">ダウンロード</a>）。</p>
+        <div class="wp-foot"><button id="wp-close" type="button">閉じる</button></div>
+      </div>
     </div>
 
     <!-- 問題の一覧表 -->

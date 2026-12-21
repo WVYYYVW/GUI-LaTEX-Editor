@@ -290,6 +290,7 @@ function tikzHtml(code) {
   const r = tikzResolver?.(code);
   if (r?.state === 'done') return `<div class="pv-tikz"><img src="${r.url}" style="width:${r.widthPt.toFixed(2)}pt" alt="TikZ の図"></div>`;
   if (r?.state === 'loading') return '<div class="pv-placeholder">TikZ の図を準備しています…</div>';
+  if (r?.state === 'error' && r.error === 'web') return '<div class="pv-placeholder">TikZ の図（Web 版では、PDF にしたときに描かれます）</div>';
   if (r?.state === 'error' && r.error === 'noEngine') return '<div class="pv-placeholder">TikZ の図（TeX が見つからないため、PDF 作成のときだけ描かれます）</div>';
   if (r?.state === 'error') return `<div class="pv-placeholder">TikZ の図を描けませんでした: ${esc(r.error)}</div>`;
   return '<div class="pv-placeholder">TikZ の図（PDF 出力で表示されます）</div>';

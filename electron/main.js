@@ -380,6 +380,7 @@ function registerIpc() {
   });
   ipcMain.handle('fig:read-image', async (_e, { file, projectPath }) => {
     if (!file) return null;
+    if (/^data:image\/(png|jpeg);base64,/.test(file)) return file; // Web 版で問題集ファイルに入れた画像
     const abs = path.isAbsolute(file) ? file : projectPath ? path.join(path.dirname(projectPath), file) : null;
     if (!abs) return null;
     const ext = path.extname(abs).toLowerCase();

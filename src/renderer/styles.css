@@ -124,6 +124,19 @@ kbd { font-family: var(--mono); font-size: 12px; background: var(--panel-2); bor
 .problem-meta input { min-width: 0; width: 100%; }
 /* 問題文から自動で付けた題名（書き換えると普通の表示に戻る） */
 #p-title.auto { color: var(--muted); }
+/* Web 版だけ・デスクトップ版だけの部品 */
+body:not(.web) .web-only { display: none !important; }
+body.web .desktop-only { display: none !important; }
+.web-only { position: relative; }
+.web-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 60; min-width: 300px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); padding: 4px; display: flex; flex-direction: column; }
+.web-menu button, .web-menu a { text-align: left; border: none; background: none; padding: 7px 10px; border-radius: 5px; color: var(--fg); font-size: 13px; text-decoration: none; }
+.web-menu button:hover, .web-menu a:hover { background: var(--accent-soft); }
+.web-menu hr { border: none; border-top: 1px solid var(--border); margin: 4px 2px; width: auto; }
+.webpdf-modal { width: min(620px, 94vw); }
+.wp-choices { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.wp-choices button { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 10px 12px; }
+.wp-choices button span { font-size: 12px; color: inherit; opacity: 0.85; font-weight: normal; }
+.wp-foot { display: flex; justify-content: flex-end; }
 /* プレビューの TikZ の図・画像 */
 .pv-tikz, .pv-img { text-align: center; margin: 0.4em 0; }
 .pv-tikz img, .pv-img img { max-width: 100%; height: auto; }

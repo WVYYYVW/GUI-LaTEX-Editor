@@ -646,7 +646,10 @@ const texLabel = (s) => (s || '').trim();
 export function figureToTikz(spec) {
   if (spec.type === 'image') {
     const w = Math.max(5, Math.min(100, Number(spec.width) || 50)) / 100;
-    const inc = `\\includegraphics[width=${w}\\linewidth]{${spec.file}}`;
+    // Web 版で問題集ファイルの中に入れた画像（data: URL）は TeX では読めないので、枠だけ出す
+    const inc = String(spec.file || '').startsWith('data:')
+      ? `\\fbox{\\parbox{${w}\\linewidth}{\\centering 画像（Web 版で入れた画像は PDF では使えません。デスクトップ版で入れ直してください）}}`
+      : `\\includegraphics[width=${w}\\linewidth]{${spec.file}}`;
     if (spec.align === 'left') return `\\noindent${inc}`;
     if (spec.align === 'right') return `\\hfill${inc}`;
     return `\\begin{center}\n  ${inc}\n\\end{center}`;

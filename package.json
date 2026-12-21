@@ -14,7 +14,8 @@
     "test": "node --test \"test/*.test.mjs\"",
     "dist": "vite build && electron-builder --config electron-builder.config.cjs",
     "dist:win": "vite build && electron-builder --config electron-builder.config.cjs --win",
-    "dist:mac": "vite build && electron-builder --config electron-builder.config.cjs --mac"
+    "dist:mac": "vite build && electron-builder --config electron-builder.config.cjs --mac",
+    "deploy:web": "node scripts/deploy-web.mjs"
   },
   "devDependencies": {
     "@codemirror/commands": "^6.11.1",

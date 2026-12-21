@@ -5,7 +5,16 @@ LaTeX を知らなくても、ふつうの文章と「(1) 」で始まる小問�
 
 ![画面：左に問題の一覧、中央にエディタ、右にプレビュー](docs/images/screenshot.png)
 
-## ダウンロード
+## Web 版（インストール不要）
+
+**https://wvyyyvw.github.io/GUI-LaTEX-Editor/** をブラウザで開くと、そのまま使えます（Chrome・Edge・Safari・Firefox の新しい版）。
+
+- 書いている内容はこのブラウザの中に自動で取っておき、ページを開き直すと戻ります。ほかの端末で使うときは「保存」で `.mpb` ファイルにしてください（Chrome・Edge は同じファイルに上書き保存、ほかのブラウザはダウンロード）。
+- PDF は「PDF作成」から、Overleaf（オンラインの LaTeX エディタ）に送って組む・「簡易PDF」（印刷して PDF に保存）・`.tex` を保存、のどれかで作ります。ブラウザの中では LaTeX を組めないので、手書きの TikZ の図はプレビューに出ません。
+- 画像は問題集ファイルの中に入れます（PDF にはデスクトップ版で入れ直してください）。
+- デスクトップ版のメニューは、左上の「メニュー」にあります。
+
+## ダウンロード（デスクトップ版）
 
 [Releases](https://github.com/WVYYYVW/GUI-LaTEX-Editor/releases/latest) から入手してください。
 
@@ -117,6 +126,14 @@ npm run dist:win
 ```bash
 npm run dist:mac
 ```
+
+### Web 版の公開
+
+```bash
+npm run deploy:web
+```
+
+画面をビルドして `gh-pages` ブランチに置き、GitHub Pages（https://wvyyyvw.github.io/GUI-LaTEX-Editor/）で公開します。Web 版とデスクトップ版は同じ画面のコードで、デスクトップ版の機能（ファイル・TeX・クリップボード）が無いときは [src/renderer/webApi.js](src/renderer/webApi.js) がブラウザの機能で代わりを務めます。
 
 ### リリース
 

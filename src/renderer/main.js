@@ -1,3 +1,4 @@
+import './webApi.js';
 import 'katex/dist/katex.min.css';
 import './styles.css';
 import { MathfieldElement } from 'mathlive';
@@ -78,6 +79,11 @@ function updateTitle() {
 }
 function updateEngineStatus() {
   const el = $('#status-engine');
+  if (api.platform === 'web') {
+    el.textContent = 'Web 版（PDF は「PDF作成」から：Overleaf・簡易PDF・.tex）';
+    el.className = '';
+    return;
+  }
   if (state.engine) {
     el.textContent = `LuaLaTeX: ${state.engine}`;
     el.className = 'ok';
@@ -1119,6 +1125,10 @@ async function compilePdf() {
   } finally {
     unbusy();
   }
+  if (res.web) {
+    openWebPdf(source);
+    return;
+  }
   if (res.noEngine) {
     toast('LuaLaTeX が見つかりません。設定で場所を指定するか、「簡易PDF」を使ってください', 'error', 7000);
     openSettings();
@@ -1368,7 +1378,16 @@ function resolveTikz(code) {
 setTikzResolver(resolveTikz);
 
 const figureDialog = initFigureDialog({
-  chooseImage: () => api.chooseImage({ projectPath: state.filePath }),
+  chooseImage: async () => {
+    try {
+      const r = await api.chooseImage({ projectPath: state.filePath });
+      if (r?.embedded) toast('画像を問題集ファイルの中に入れました。PDF（.tex）では使えないので、PDF にするときはデスクトップ版で入れ直してください', 'info', 7000);
+      return r;
+    } catch (err) {
+      toast(String(err.message || err), 'error');
+      return null;
+    }
+  },
   resolveImage,
   toast,
 });
@@ -1657,7 +1676,103 @@ for (const which of ['list', 'preview']) {
 $$('[data-action]').forEach((b) => b.addEventListener('click', () => actions[b.dataset.action]?.()));
 
 // ---------------- 起動 ----------------
+// ---------------- Web 版 ----------------
+/** Web 版の「PDF作成」: Overleaf に送る／簡易PDF／.tex を保存 */
+function openWebPdf(source) {
+  const dlg = $('#webpdf-dialog');
+  dlg.classList.remove('hidden');
+  dlg.dataset.source = source;
+}
+$('#wp-close')?.addEventListener('click', () => $('#webpdf-dialog').classList.add('hidden'));
+$('#webpdf-dialog')?.addEventListener('keydown', (e) => e.key === 'Escape' && $('#webpdf-dialog').classList.add('hidden'));
+$('#wp-overleaf')?.addEventListener('click', () => {
+  // Overleaf の「LaTeX を開く」の仕組み（フォームを送ると新しいプロジェクトとして開く）。LuaLaTeX で組む
+  const f = document.createElement('form');
+  f.method = 'POST';
+  f.action = 'https://www.overleaf.com/docs';
+  f.target = '_blank';
+  for (const [k, v] of [
+    ['encoded_snip', encodeURIComponent($('#webpdf-dialog').dataset.source || buildTex(state.doc))],
+    ['snip_name', `${docTitle()}.tex`],
+    ['engine', 'lualatex'],
+  ]) {
+    const i = document.createElement('input');
+    i.type = 'hidden';
+    i.name = k;
+    i.value = v;
+    f.append(i);
+  }
+  document.body.append(f);
+  f.submit();
+  f.remove();
+  $('#webpdf-dialog').classList.add('hidden');
+});
+$('#wp-print')?.addEventListener('click', () => {
+  $('#webpdf-dialog').classList.add('hidden');
+  printPdf();
+});
+$('#wp-tex')?.addEventListener('click', () => {
+  $('#webpdf-dialog').classList.add('hidden');
+  exportTex();
+});
+
+/** Web 版のメニュー（デスクトップ版のメニューバーの代わり） */
+function setupWebMenu() {
+  const btn = $('#web-menu-btn');
+  const menu = $('#web-menu');
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    menu.classList.toggle('hidden');
+  });
+  menu.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-menu]');
+    if (!b) return;
+    menu.classList.add('hidden');
+    actions[b.dataset.menu]?.();
+  });
+  document.addEventListener('click', () => menu.classList.add('hidden'));
+}
+
+// Web 版: 書いている内容をこのブラウザの中に取っておき、ページを開き直したときに戻せるようにする
+const DRAFT_KEY = 'lpe-draft';
+function saveDraft() {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), path: state.filePath, doc: state.doc }));
+  } catch {
+    /* 容量を超えたなどで取っておけなくても続ける */
+  }
+}
+let draftTimer;
+function scheduleDraft() {
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(saveDraft, 1500);
+}
+
 (async function init() {
+  if (api.platform === 'web') {
+    document.body.classList.add('web');
+    setupWebMenu();
+    let draft = null;
+    try {
+      draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    } catch {
+      /* 無ければ新しい問題集 */
+    }
+    if (draft?.doc?.problems?.length) {
+      try {
+        state.doc = normalizeDoc(draft.doc);
+      } catch {
+        /* 壊れていれば新しい問題集 */
+      }
+    }
+    // 変更があるたびに取っておく
+    const origSetDirty = api.setDirty;
+    api.setDirty = (d) => {
+      origSetDirty(d);
+      scheduleDraft();
+    };
+    window.addEventListener('pagehide', saveDraft);
+  }
   renderPalette();
   state.settings = await api.getSettings();
   state.engine = await api.getEngine();
