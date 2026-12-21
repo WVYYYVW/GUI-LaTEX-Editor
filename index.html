@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws: http://localhost:*"
+    />
+    <title>LaTeX 問題エディタ</title>
+    <script type="module" crossorigin src="./assets/index-0gJkT72j.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DVsSkivq.css">
+  </head>
+  <body>
+    <div id="app">
+      <!-- ツールバー -->
+      <header class="toolbar">
+        <div class="tb-group web-only">
+          <button id="web-menu-btn" title="ファイル・取り込み・表示などのメニュー" aria-haspopup="menu">メニュー ▾</button>
+          <div id="web-menu" class="web-menu hidden" role="menu">
+            <button data-menu="new">新規</button>
+            <button data-menu="open">開く…（Ctrl/⌘+O）</button>
+            <button data-menu="save">保存（Ctrl/⌘+S）</button>
+            <button data-menu="save-as">名前を付けて保存…</button>
+            <hr />
+            <button data-menu="compile-pdf">PDF を作成…</button>
+            <button data-menu="print-pdf">簡易PDF（印刷して PDF に保存）</button>
+            <button data-menu="export-tex">LaTeX ファイル（.tex）を保存</button>
+            <hr />
+            <button data-menu="import-docx">Word（.docx）から問題集を取り込む…</button>
+            <button data-menu="import-docx-solution">Word（.docx）を今の問題の解答として取り込む…</button>
+            <hr />
+            <button data-menu="add-problem">問題を追加</button>
+            <button data-menu="problem-table">問題の一覧表</button>
+            <button data-menu="smart-paste">AI の回答を貼り付け</button>
+            <button data-menu="ai-prompt">AI に渡すプロンプトを作る</button>
+            <hr />
+            <a href="https://github.com/WVYYYVW/GUI-LaTEX-Editor/releases/latest" target="_blank" rel="noopener">デスクトップ版をダウンロード</a>
+          </div>
+        </div>
+        <div class="tb-group">
+          <button data-action="new" title="新規 (Ctrl/⌘+N)">新規</button>
+          <button data-action="open" title="開く (Ctrl/⌘+O)">開く</button>
+          <button data-action="save" title="保存 (Ctrl/⌘+S)">保存</button>
+        </div>
+        <div class="tb-group">
+          <button data-action="math-editor" class="accent" title="数式エディタ (Ctrl/⌘+E)">∑ 数式エディタ</button>
+          <button data-action="figure" class="accent" title="関数グラフ・図形・画像を挿入">図・グラフ</button>
+          <button data-action="smart-paste" class="accent" title="Claude などの回答を変換して取り込む (Ctrl/⌘+Shift+V)">AIの回答を貼り付け</button>
+          <button data-action="ai-prompt" title="AI に問題を作らせるためのプロンプトを作ってコピーする">AI用プロンプト</button>
+          <button data-action="copy-word" title="カーソル位置の数式を Word に貼れる形でコピー (Ctrl/⌘+Shift+C)">Word用にコピー</button>
+        </div>
+        <div class="tb-spacer"></div>
+        <div class="tb-group" role="group" aria-label="表示する欄">
+          <button data-action="toggle-list" class="view-toggle" aria-pressed="true" title="問題の一覧の表示・非表示 (Ctrl/⌘+Shift+L)">一覧</button>
+          <button data-action="toggle-preview" class="view-toggle" aria-pressed="true" title="プレビューの表示・非表示 (Ctrl/⌘+Shift+P)。隠すとエディタを広く使えます">プレビュー</button>
+        </div>
+        <div class="tb-group">
+          <button data-action="compile-pdf" class="primary" title="LuaLaTeX で PDF を作成 (Ctrl/⌘+Shift+B)">PDF作成</button>
+          <button data-action="print-pdf" title="TeX がなくてもプレビューを PDF 保存">簡易PDF</button>
+          <button data-action="export-tex" title=".tex を書き出す">.tex</button>
+          <button data-action="layout" class="accent" title="大問の見出し・余白・用紙・テーマ">レイアウト / テーマ</button>
+          <button data-action="settings" title="文書と TeX の設定">設定</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <!-- 問題一覧 -->
+        <aside class="sidebar">
+          <div class="sb-head">
+            <input id="filter" type="search" placeholder="検索（タイトル・タグ・本文）" />
+            <button data-action="problem-table" class="ghost" title="問題の一覧表：難易度・タグ・小問の数・配点などを表で見る (Ctrl/⌘+Shift+T)">表</button>
+          </div>
+          <ol id="problem-list" class="problem-list"></ol>
+          <div class="sb-actions">
+            <button data-action="add-problem" class="primary">＋ 問題を追加</button>
+            <button data-action="duplicate-problem" title="複製">複製</button>
+            <button data-action="move-up" title="上へ">↑</button>
+            <button data-action="move-down" title="下へ">↓</button>
+            <button data-action="delete-problem" class="danger" title="削除">削除</button>
+          </div>
+        </aside>
+
+        <!-- 編集 -->
+        <section class="editor-pane">
+          <div id="empty-state" class="empty-state hidden">
+            <p>問題がありません。</p>
+            <button data-action="add-problem" class="primary">＋ 問題を追加</button>
+          </div>
+          <div id="editor-area">
+            <div class="problem-meta">
+              <label class="pm-title">タイトル<input id="p-title" type="text" placeholder="例: 二次関数の最大・最小" /></label>
+              <label class="pm-tags">タグ<input id="p-tags" type="text" placeholder="カンマ区切り（例: 数I, 二次関数）" /></label>
+              <div class="pm-diff">
+                難易度
+                <span id="p-diff" class="stars" role="radiogroup" aria-label="難易度"></span>
+              </div>
+            </div>
+            <div class="problem-layout">
+              <span class="pl-k">この問題の配置</span>
+              <label><input id="pl-break" type="checkbox" /> 前で改ページ</label>
+              <label>枠
+                <select id="pl-frame">
+                  <option value="inherit">全体設定に従う</option>
+                  <option value="on">囲む</option>
+                  <option value="off">囲まない</option>
+                </select>
+              </label>
+              <label>解答スペース
+                <input id="pl-space" type="number" min="0" max="300" step="5" placeholder="全体設定" />mm
+              </label>
+              <label>配点
+                <input id="pl-points" type="number" min="0" max="999" step="1" placeholder="なし" />点
+              </label>
+            </div>
+            <div class="field-tabs" role="tablist">
+              <button role="tab" data-field="body" class="active">問題文</button>
+              <button role="tab" data-field="solution">解答・解説</button>
+              <span class="tb-spacer"></span>
+              <div class="write-bar" id="write-bar">
+                <button data-write="sub" title="小問の番号「(1) 」を入れます。番号の形はレイアウトに合わせて付きます（Enter で次の番号）">小問 (1)</button>
+                <button data-write="math" title="数式を入れます（数式エディタ）">数式</button>
+                <button data-write="graph" title="関数のグラフ・図形・画像を入れます（式を入れるだけでグラフになります）">グラフ・図</button>
+                <button data-write="natural" class="hidden" title="\begin{enumerate} と \item で書かれた小問を、「(1) 」で始まる行の書き方に直します（見た目は変わりません）">(1) の書き方に直す</button>
+              </div>
+              <div class="fmt-bar" id="fmt-bar" title="選択した文字に書式を付けます">
+                <button data-fmt="bold" title="太字 \textbf"><b>B</b></button>
+                <button data-fmt="italic" title="斜体 \textit"><i>I</i></button>
+                <button data-fmt="underline" title="下線 \underline"><u>U</u></button>
+                <select id="fmt-size" title="文字サイズ">
+                  <option value="">サイズ</option>
+                  <option value="footnotesize">小さく（2段階）</option>
+                  <option value="small">小さく</option>
+                  <option value="large">大きく</option>
+                  <option value="Large">大きく（2段階）</option>
+                  <option value="LARGE">大きく（3段階）</option>
+                </select>
+                <label class="fmt-color" title="文字の色"><input type="color" id="fmt-color" value="#c43d3d" /></label>
+                <button data-fmt="color" title="選んだ色を付ける">色</button>
+              </div>
+              <button id="toggle-palette" class="ghost" title="記号パレットの表示切替">記号パレット ▾</button>
+            </div>
+            <div id="palette" class="palette">
+              <div id="palette-tabs" class="palette-tabs"></div>
+              <div id="palette-grid" class="palette-grid"></div>
+            </div>
+            <div id="cm-host" class="cm-host"></div>
+            <div id="error-panel" class="error-panel hidden">
+              <div class="ep-head"><b>LaTeX のエラー</b><button id="ep-close" class="ghost">閉じる</button></div>
+              <ul id="error-list"></ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- プレビュー -->
+        <section class="preview-pane">
+          <div class="preview-tabs" role="tablist">
+            <button role="tab" data-preview="problem" class="active">この問題</button>
+            <button role="tab" data-preview="sheet">プリント全体</button>
+            <span class="tb-spacer"></span>
+            <span class="pv-hint">数式をダブルクリックで編集</span>
+          </div>
+          <div id="preview" class="preview"></div>
+        </section>
+      </main>
+
+      <footer class="statusbar">
+        <span id="status-file"></span>
+        <span class="tb-spacer"></span>
+        <span id="status-engine"></span>
+      </footer>
+    </div>
+
+    <!-- 印刷（簡易 PDF）用 -->
+    <div id="print-root"></div>
+
+    <!-- 数式エディタ -->
+    <div id="math-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="md-title">
+      <div class="modal math-modal">
+        <h2 id="md-title">数式エディタ</h2>
+        <p class="hint">
+          キーボードでそのまま入力できます：<kbd>/</kbd> 分数　<kbd>^</kbd> 上付き　<kbd>_</kbd> 下付き　<kbd>sqrt</kbd> 根号　<kbd>int</kbd> 積分　<kbd>alpha</kbd> α　<kbd>Tab</kbd> 次の枠へ。
+          日本語入力が ON のままでも全角英数字は自動で半角になります。
+        </p>
+        <math-field id="mf"></math-field>
+        <div class="md-row">
+          <label for="mf-latex">LaTeX</label>
+          <textarea id="mf-latex" rows="3" spellcheck="false"></textarea>
+        </div>
+        <div class="md-row md-mode" id="mf-mode">
+          <span>挿入の形</span>
+          <label><input type="radio" name="mf-mode" value="inline" checked /> 文中（$…$）</label>
+          <label><input type="radio" name="mf-mode" value="display" /> 別行立て（\[…\]）</label>
+        </div>
+        <div class="actions">
+          <button id="mf-kbd" class="ghost">⌨ 仮想キーボード</button>
+          <button id="mf-word" class="ghost" title="この数式を Word に貼れる形でコピー">Word用にコピー</button>
+          <span class="tb-spacer"></span>
+          <button id="mf-cancel">キャンセル</button>
+          <button id="mf-ok" class="primary">挿入</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI の回答を貼り付け -->
+    <div id="paste-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pd-title">
+      <div class="modal paste-modal">
+        <div class="pd-head">
+          <h2 id="pd-title">AI の回答を取り込む</h2>
+          <span class="tb-spacer"></span>
+          <button id="pd-prompt-toggle" type="button" aria-expanded="false">AI に渡すプロンプトを作る ▾</button>
+        </div>
+        <div id="pd-prompt" class="pd-prompt hidden">
+          <p class="hint">このプロンプトと依頼を AI（Claude・ChatGPT など）に渡すと、このアプリにそのまま取り込める形で問題を書いてくれます。</p>
+          <div class="ld-row">
+            <span class="ld-k">出力</span>
+            <div class="seg" id="pd-p-solution"><button type="button" data-v="false">問題だけ</button><button type="button" data-v="true">問題と解答</button></div>
+            <span class="ld-k">科目</span>
+            <div class="seg" id="pd-p-subject"><button type="button" data-v="math">数学</button><button type="button" data-v="physics">物理</button><button type="button" data-v="chemistry">化学</button></div>
+            <span class="tb-spacer"></span>
+            <span class="hint" id="pd-p-copied"></span>
+            <button id="pd-p-copy" type="button" class="primary">プロンプトをコピー</button>
+          </div>
+          <div class="ld-row">
+            <span class="ld-k">形式</span>
+            <div class="seg" id="pd-p-format"><button type="button" data-v="paste">貼り付け用</button><button type="button" data-v="mathprob">.mpb ファイル</button></div>
+            <span class="hint" id="pd-p-format-hint"></span>
+          </div>
+          <div class="ld-row hidden" id="pd-p-filename-row">
+            <label class="pd-filename">ファイル名（空欄なら AI が内容に合わせて付けます）<input id="pd-p-filename" type="text" placeholder="例: 二次関数_演習3題" spellcheck="false" /></label>
+          </div>
+          <label class="pd-req">依頼の内容（空欄なら「〇〇の問題を作ってください」）<textarea id="pd-p-request" rows="2" placeholder="例: 二次関数の最大・最小の問題を 3 題。難易度は入試の標準レベル。"></textarea></label>
+          <textarea id="pd-p-text" class="pd-p-text" rows="7" readonly spellcheck="false"></textarea>
+        </div>
+        <p class="hint">
+          Claude などの回答をコピーして、下の欄に貼り付けてください（Ctrl/⌘+V）。
+          表示された回答をそのまま選択したコピーも、「コピー」ボタンでコピーした Markdown も取り込めます。
+          数式は $…$ / \[…\] の LaTeX に、箇条書き・太字・表も LaTeX に変換されます。
+          【問題1】【解答1】の区切りや問題集ファイル（.mpb の中身の JSON）を貼ると、問題文と解答をまとめて取り込みます。
+        </p>
+        <div class="pd-grid">
+          <div class="pd-col">
+            <div class="pd-label">貼り付けた内容 <span id="pd-source" class="badge"></span></div>
+            <textarea id="pd-input" spellcheck="false" placeholder="ここに貼り付け"></textarea>
+          </div>
+          <div class="pd-col">
+            <div class="pd-label">変換後の LaTeX（編集できます） <span id="pd-detect" class="badge"></span></div>
+            <textarea id="pd-output" spellcheck="false"></textarea>
+          </div>
+          <div class="pd-col">
+            <div class="pd-label">プレビュー</div>
+            <div id="pd-preview" class="preview pd-preview"></div>
+          </div>
+        </div>
+        <div class="md-row">
+          <label><input type="checkbox" id="pd-unicode" checked /> Unicode の式（x² や √2 など）も LaTeX にする</label>
+        </div>
+        <div class="actions">
+          <span class="pd-target">挿入先：
+            <select id="pd-target">
+              <option value="overwrite" data-multi>この問題の問題文と解答を上書き（2 問目以降は後ろに追加）</option>
+              <option value="append" data-multi>検出した問題をすべて新しい問題として追加</option>
+              <option value="cursor">カーソル位置</option>
+              <option value="body">この問題の問題文（置き換え）</option>
+              <option value="solution">この問題の解答（置き換え）</option>
+              <option value="new">新しい問題として追加</option>
+            </select>
+          </span>
+          <span class="tb-spacer"></span>
+          <button id="pd-cancel">キャンセル</button>
+          <button id="pd-ok" class="primary">取り込む</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 図・グラフ -->
+    <div id="fig-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="fig-title">
+      <div class="modal fig-modal">
+        <div class="ld-top">
+          <h2 id="fig-title">図・グラフ</h2>
+          <div class="seg" id="fig-tabs"><button data-t="graph">関数グラフ</button><button data-t="geo">図形（作図）</button><button data-t="image">画像</button></div>
+          <span class="tb-spacer"></span>
+          <button id="fig-cancel">キャンセル</button>
+          <button id="fig-ok" class="primary">挿入</button>
+        </div>
+        <div class="fig-grid">
+          <div class="fig-controls ld-controls" id="fig-controls"></div>
+          <div class="fig-stage">
+            <div id="fig-canvas" class="fig-canvas"></div>
+            <div id="fig-error" class="fig-error"></div>
+            <div id="fig-hint" class="hint"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- レイアウト・テーマ -->
+    <div id="layout-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ld-title">
+      <div class="modal layout-modal">
+        <div class="ld-top">
+          <h2 id="ld-title">レイアウトとテーマ</h2>
+          <span class="tb-spacer"></span>
+          <button id="ld-revert" class="ghost" title="ダイアログを開く前の状態に戻す">元に戻す</button>
+          <button id="ld-close" class="primary">完了</button>
+        </div>
+        <div class="ld-grid">
+          <div class="ld-controls" id="ld-controls">
+            <section>
+              <h3>テーマ</h3>
+              <div class="ld-theme-group-label">汎用</div>
+              <div id="ld-themes-base" class="theme-cards"></div>
+              <div class="ld-theme-group-label">大学入試の体裁（公開されている問題冊子をもとにした近似です）</div>
+              <div class="seg" id="ld-theme-subject"></div>
+              <div id="ld-themes-univ" class="theme-cards"></div>
+              <div class="ld-theme-group-label">自分のテーマ</div>
+              <div id="ld-themes-user" class="theme-cards"></div>
+              <div class="ld-row">
+                <input id="ld-theme-name" type="text" placeholder="テーマ名（例: 2学期期末用）" />
+                <button id="ld-theme-save">今の設定をテーマとして保存</button>
+              </div>
+            </section>
+
+            <section>
+              <h3>大問の見出し</h3>
+              <div id="ld-head-styles" class="seg seg-wrap"></div>
+              <div class="ld-row" id="ld-label-row">
+                <label>見出しの文字<input data-l="head.label" type="text" /></label>
+              </div>
+              <div class="ld-row hidden" id="ld-custom-row">
+                <label>見出しの LaTeX（{n} が番号、{I} がローマ数字）<input data-l="head.customTex" type="text" spellcheck="false" placeholder="例: \fbox{第{n}問}　\textbf{Problem {n}}" /></label>
+              </div>
+              <div class="ld-row">
+                <span class="ld-k">書体</span>
+                <div class="seg" data-seg="head.font"><button data-v="gothic">ゴシック</button><button data-v="mincho">明朝</button></div>
+                <label class="ld-check"><input data-l="head.bold" type="checkbox" /> 太字</label>
+                <label class="ld-color">色 <input data-l="head.color" type="color" /></label>
+              </div>
+              <div class="ld-slider"><span class="ld-k">大きさ</span><input data-l="head.size" type="range" min="9" max="24" step="0.5" /><output></output><span class="unit">pt</span></div>
+              <div class="ld-row">
+                <span class="ld-k">位置</span>
+                <div class="seg" data-seg="head.position"><button data-v="above">本文の上</button><button data-v="hanging">左にぶら下げ</button><button data-v="inline">直後に本文</button></div>
+              </div>
+              <div class="ld-row">
+                <span class="ld-k">本文の上のとき</span>
+                <div class="seg" data-seg="head.align"><button data-v="left">左寄せ</button><button data-v="center">中央</button></div>
+                <span class="ld-k">枠線</span>
+                <div class="seg" data-seg="head.boxRule"><button data-v="thin">細い</button><button data-v="thick">太い</button></div>
+              </div>
+              <div class="ld-row">
+                <label class="ld-check"><input data-l="head.showTitle" type="checkbox" /> タイトルも出す</label>
+                <label class="ld-check"><input data-l="titleBlock" type="checkbox" /> プリントの表題・氏名欄を出す</label>
+              </div>
+              <div class="ld-row">
+                <span class="ld-k">配点</span>
+                <div class="seg" data-seg="pointsStyle"><button data-v="none">出さない</button><button data-v="right">右端</button><button data-v="after">番号の後</button><button data-v="bodyEnd">前文の最後</button></div>
+              </div>
+              <div class="ld-row">
+                <label>配点の書き方（{n} が点数）<input data-l="pointsFormat" type="text" /></label>
+              </div>
+              <div class="ld-slider"><span class="ld-k">番号の後の空き</span><input data-l="head.gap" type="range" min="0" max="15" step="0.1" /><output></output><span class="unit">mm</span></div>
+              <div class="ld-slider"><span class="ld-k">番号の張り出し</span><input data-l="head.outdent" type="range" min="0" max="15" step="0.1" /><output></output><span class="unit">mm</span></div>
+              <div class="ld-slider"><span class="ld-k">枠の大きさ</span><input data-l="head.boxSize" type="range" min="0" max="16" step="0.1" /><output></output><span class="unit">mm</span></div>
+              <p class="hint">張り出し：「直後に本文」のとき番号を本文の左端より外に出します。枠の大きさ：0 は文字に合わせます。</p>
+            </section>
+
+            <section>
+              <h3>余白と配置</h3>
+              <div class="ld-slider"><span class="ld-k">大問の前</span><input data-l="spaceBefore" type="range" min="0" max="40" step="1" /><output></output><span class="unit">mm</span></div>
+              <div class="ld-slider"><span class="ld-k">見出しの後</span><input data-l="spaceAfterHead" type="range" min="0" max="15" step="0.5" /><output></output><span class="unit">mm</span></div>
+              <div class="ld-slider"><span class="ld-k">本文の字下げ</span><input data-l="bodyIndent" type="range" min="0" max="30" step="1" /><output></output><span class="unit">mm</span></div>
+              <div class="ld-slider"><span class="ld-k">解答スペース</span><input data-m="spaceAfter" type="range" min="0" max="150" step="5" /><output></output><span class="unit">mm</span></div>
+              <div class="ld-row">
+                <label class="ld-check"><input data-l="frame" type="checkbox" /> 大問を枠で囲む</label>
+                <label class="ld-check"><input data-l="rule" type="checkbox" /> 大問の間に線</label>
+                <label class="ld-check"><input data-l="newPageEach" type="checkbox" /> 大問ごとに改ページ</label>
+              </div>
+              <p class="hint">プレビューの「⇕ 解答スペース」を上下にドラッグすると、問題ごとに余白を変えられます。</p>
+            </section>
+
+            <section>
+              <h3>小問・段落・数式（細部）</h3>
+              <div class="ld-row">
+                <span class="ld-k">小問番号</span>
+                <div class="seg seg-wrap seg-4" data-seg="subLabel"></div>
+              </div>
+              <div class="ld-row">
+                <span class="ld-k">括弧</span>
+                <div class="seg" data-seg="sub.paren"><button data-v="half">半角 (1)</button><button data-v="full">全角（1）</button></div>
+              </div>
+              <div class="ld-slider"><span class="ld-k">小問の字下げ</span><input data-l="sub.indent" type="range" min="0" max="30" step="0.5" /><output></output><span class="unit">mm</span></div>
+              <div class="ld-slider"><span class="ld-k">番号の後の空き</span><input data-l="sub.sep" type="range" min="0" max="10" step="0.25" /><output></output><span class="unit">mm</span></div>
+              <div class="ld-slider"><span class="ld-k">小問の間隔</span><input data-l="sub.gap" type="range" min="0" max="15" step="0.5" /><output></output><span class="unit">mm</span></div>
+              <div class="ld-row">
+                <span class="ld-k">2行目以降</span>
+                <div class="seg" data-seg="sub.wrap"><button data-v="hang">本文にそろえる</button><button data-v="left">左端に戻す</button></div>
+              </div>
+              <div class="ld-slider"><span class="ld-k">戻すときの字下げ</span><input data-l="sub.wrapIndent" type="range" min="0" max="15" step="0.25" /><output></output><span class="unit">mm</span></div>
+              <div class="ld-row">
+                <span class="ld-k">句読点</span>
+                <div class="seg" data-seg="punct"><button data-v="asis">そのまま</button><button data-v="commaMaru">，。</button><button data-v="commaPeriod">，．</button><button data-v="tenMaru">、。</button></div>
+              </div>
+              <div class="ld-row">
+                <label class="ld-check"><input data-l="parIndent" type="checkbox" /> 段落の行頭を1字下げる</label>
+              </div>
+              <div class="ld-slider"><span class="ld-k">段落の間</span><input data-l="parSkip" type="range" min="0" max="8" step="0.25" /><output></output><span class="unit">mm</span></div>
+              <div class="ld-row">
+                <span class="ld-k">別行立ての式</span>
+                <div class="seg" data-seg="displayAlign"><button data-v="center">中央</button><button data-v="left">左寄せ</button></div>
+              </div>
+              <div class="ld-slider"><span class="ld-k">左寄せの字下げ</span><input data-l="mathIndent" type="range" min="0" max="30" step="0.5" /><output></output><span class="unit">mm</span></div>
+            </section>
+
+            <section>
+              <h3>部（I, II）と空欄（物理・化学）</h3>
+              <p class="hint">本文に <code>\Part</code> と書いた所から「I」「II」…の部が始まります（<code>\Part[A]</code> でラベルを指定）。空欄は <code>\blank{ア}</code>。どちらも記号パレットの「文書・環境」から入れられます。</p>
+              <div class="ld-row">
+                <span class="ld-k">部の番号</span>
+                <div class="seg seg-wrap" data-seg="part.style" id="ld-part-styles"></div>
+              </div>
+              <div class="ld-row">
+                <span class="ld-k">書体</span>
+                <div class="seg" data-seg="part.font"><button data-v="gothic">ゴシック</button><button data-v="mincho">明朝</button></div>
+                <label class="ld-check"><input data-l="part.bold" type="checkbox" /> 太字</label>
+              </div>
+              <div class="ld-row">
+                <span class="ld-k">位置</span>
+                <div class="seg" data-seg="part.align"><button data-v="left">左</button><button data-v="center">中央</button></div>
+                <label class="ld-check"><input data-l="part.inline" type="checkbox" /> 番号の後に同じ行で本文を続ける</label>
+              </div>
+              <div class="ld-slider"><span class="ld-k">文字の大きさ</span><input data-l="part.size" type="range" min="0" max="18" step="0.5" /><output></output><span class="unit">pt</span></div>
+              <div class="ld-slider"><span class="ld-k">字下げ</span><input data-l="part.indent" type="range" min="0" max="20" step="0.5" /><output></output><span class="unit">mm</span></div>
+              <div class="ld-slider"><span class="ld-k">部の前の空き</span><input data-l="part.spaceBefore" type="range" min="0" max="20" step="0.5" /><output></output><span class="unit">mm</span></div>
+              <div class="ld-slider"><span class="ld-k">番号の後の空き</span><input data-l="part.spaceAfter" type="range" min="0" max="10" step="0.5" /><output></output><span class="unit">mm</span></div>
+              <div class="ld-slider"><span class="ld-k">同じ行の空き</span><input data-l="part.gap" type="range" min="0" max="10" step="0.25" /><output></output><span class="unit">mm</span></div>
+              <div class="ld-row"><label class="ld-check"><input data-l="part.hang" type="checkbox" /> 部の中身全体を字下げする（番号は字下げの中に置く）</label></div>
+              <div class="ld-slider"><span class="ld-k">部の中身の字下げ</span><input data-l="part.bodyIndent" type="range" min="0" max="20" step="0.05" /><output></output><span class="unit">mm</span></div>
+              <div class="ld-row">
+                <span class="ld-k">空欄の形</span>
+                <div class="seg seg-wrap" data-seg="blank.style" id="ld-blank-styles"></div>
+              </div>
+              <div class="ld-slider"><span class="ld-k">空欄の幅</span><input data-l="blank.width" type="range" min="0" max="40" step="0.5" /><output></output><span class="unit">mm</span></div>
+              <div class="ld-slider"><span class="ld-k">空欄の高さ</span><input data-l="blank.height" type="range" min="0" max="12" step="0.5" /><output></output><span class="unit">mm</span></div>
+              <p class="hint">文字の大きさ・空欄の高さが 0 のときは本文に合わせます。</p>
+            </section>
+
+            <section>
+              <h3>用紙</h3>
+              <div class="ld-row">
+                <div class="seg" data-seg="paper"><button data-v="a4">A4</button><button data-v="b5">B5</button><button data-v="b4">B4</button><button data-v="a3">A3</button></div>
+                <div class="seg" data-seg="landscape"><button data-v="false">縦</button><button data-v="true">横</button></div>
+                <div class="seg" data-segm="columns"><button data-v="1">1段</button><button data-v="2">2段</button></div>
+              </div>
+              <div class="ld-slider"><span class="ld-k">余白</span><input data-l="margin" type="range" min="8" max="40" step="1" /><output></output><span class="unit">mm</span></div>
+              <div class="ld-row ld-margins">
+                <label>上<input data-l="marginTop" type="number" min="0" max="80" step="0.1" placeholder="一律" /></label>
+                <label>下<input data-l="marginBottom" type="number" min="0" max="80" step="0.1" placeholder="一律" /></label>
+                <label>左<input data-l="marginLeft" type="number" min="0" max="80" step="0.1" placeholder="自動" /></label>
+                <label>右<input data-l="marginRight" type="number" min="0" max="80" step="0.1" placeholder="自動" /></label>
+              </div>
+              <p class="hint">上下左右を個別に指定できます（mm、空欄は上の「余白」）。左右は両方入れたときに有効です。</p>
+              <div class="ld-slider"><span class="ld-k">字間</span><input data-l="letterSpace" type="range" min="0" max="0.5" step="0.01" /><output></output><span class="unit">字</span></div>
+              <div class="ld-slider"><span class="ld-k">本文の文字</span><input data-l="bodyPt" type="range" min="0" max="14" step="0.5" /><output></output><span class="unit">pt</span></div>
+              <p class="hint">0 のときは「設定」の文字サイズ（10/11/12pt）を使います。</p>
+              <div class="ld-slider"><span class="ld-k">行送り</span><input data-l="lineHeight" type="range" min="0" max="2.5" step="0.05" /><output></output><span class="unit">倍</span></div>
+              <div class="ld-slider"><span class="ld-k">1行の文字数</span><input data-l="charsPerLine" type="range" min="0" max="70" step="1" /><output></output><span class="unit">字</span></div>
+              <p class="hint">行送り・文字数が 0 のときは自動（行間スライダーと余白で決まります）。</p>
+              <div class="ld-slider"><span class="ld-k">行間（自動時）</span><input data-l="lineSpread" type="range" min="0.8" max="2" step="0.05" /><output></output><span class="unit">倍</span></div>
+              <div class="ld-row">
+                <span class="ld-k">大問の後</span>
+                <div class="seg" data-seg="afterEach"><button data-v="none">なし</button><button data-v="blank">白紙</button><button data-v="draft">下書き用紙</button></div>
+                <label class="ld-inline">枚数<input data-l="draftPages" type="number" min="1" max="6" step="1" /></label>
+              </div>
+              <div class="ld-row">
+                <label>最後に入れる一文<input data-l="endText" type="text" placeholder="例: 問題は，このページで終わりである。" /></label>
+              </div>
+              <div class="ld-row">
+                <label>ページ上部の文字<input data-l="header" type="text" placeholder="例: 数学（理系）" /></label>
+                <div class="seg" data-seg="headerStyle"><button data-v="running">各ページに小さく</button><button data-v="title">1ページ目に大きく</button><button data-v="both">両方</button></div>
+                <span class="ld-k">ページ番号</span>
+                <div class="seg" data-seg="pageNumber"><button data-v="plain">1</button><button data-v="dash">— 1 —</button><button data-v="endash">– 1 –</button><button data-v="kyotsu">共通テスト</button><button data-v="none">なし</button></div>
+              </div>
+            </section>
+
+            <section id="ld-latex-section">
+              <h3>LaTeX で調整（上級者向け）</h3>
+              <p class="hint">ここに書いた LaTeX は、上の設定から作ったレイアウトの命令の後に入ります（\renewcommand などで上書きできます）。PDF にだけ効き、プレビューには出ません。</p>
+              <textarea data-l="customTex" rows="6" spellcheck="false" class="ld-tex" placeholder="例:
+\renewcommand{\lpeheadfont}{\sffamily\bfseries\large}  % 大問番号の書体
+\setlength{\parskip}{2mm}  % 段落の間"></textarea>
+              <details class="ld-gen">
+                <summary>上の設定から作られる LaTeX を見る</summary>
+                <p class="hint">大問番号は \lpenum{番号}、書体は \lpeheadfont で決まります。コピーして書き換え、上の欄に貼れば細かく調整できます。</p>
+                <pre id="ld-gen-tex" class="ld-tex"></pre>
+                <button type="button" id="ld-gen-copy">コピー</button>
+              </details>
+            </section>
+          </div>
+          <div class="ld-preview preview" id="ld-preview"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 設定 -->
+    <div id="settings-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="sd-title">
+      <form class="modal settings-modal" id="settings-form">
+        <h2 id="sd-title">設定</h2>
+        <fieldset>
+          <legend>プリント</legend>
+          <label>タイトル<input name="title" type="text" /></label>
+          <label>サブタイトル<input name="subtitle" type="text" /></label>
+          <label>科目
+            <select name="subject">
+              <option value="math">数学</option>
+              <option value="physics">物理</option>
+              <option value="chemistry">化学</option>
+            </select>
+          </label>
+          <p class="hint">記号パレットの最初に開く欄、「レイアウト / テーマ」で先に並ぶ大学テーマ、表紙の科目名が科目に合わせて変わります。</p>
+          <div class="two">
+            <label>作成者<input name="author" type="text" /></label>
+            <label>日付<input name="date" type="text" placeholder="例: 2026年11月6日" /></label>
+          </div>
+          <div class="two">
+            <label>解答の位置
+              <select name="answerMode">
+                <option value="end">問題の後にまとめて</option>
+                <option value="separate">別ページ（解答用紙）</option>
+                <option value="after">各問題の直後</option>
+                <option value="none">出力しない</option>
+              </select>
+            </label>
+            <label>本文の文字サイズ
+              <select name="fontSize">
+                <option>10pt</option>
+                <option>11pt</option>
+                <option>12pt</option>
+              </select>
+            </label>
+          </div>
+          <p class="hint">大問の見出し・余白・用紙・段組みは「レイアウト / テーマ」で設定します。</p>
+          <label class="check"><input name="showDifficulty" type="checkbox" /> 難易度（★）を表示</label>
+          <label class="check"><input name="nameField" type="checkbox" /> 組・番・氏名の記入欄を付ける</label>
+          <label>プリアンブル（\newcommand などの定義）<textarea name="preamble" rows="5" spellcheck="false"></textarea></label>
+        </fieldset>
+        <fieldset>
+          <legend>表紙（試験問題冊子）</legend>
+          <label class="check"><input name="cover.enabled" type="checkbox" /> 表紙を付ける（表紙の次のページを 1 ページ目にします）</label>
+          <div class="two">
+            <label>年度・試験名<input name="cover.header" type="text" placeholder="例: 令和8年度 入学試験問題" /></label>
+            <label>科目<input name="cover.subject" type="text" placeholder="例: 数　学" /></label>
+          </div>
+          <div class="two">
+            <label>対象<input name="cover.target" type="text" placeholder="例: （理系）" /></label>
+            <label>試験時間<input name="cover.time" type="text" placeholder="例: 120分" /></label>
+          </div>
+          <label>注意事項（1 行に 1 項目。{n} は問題数に置き換わります）<textarea name="cover.notes" rows="5"></textarea></label>
+          <label class="check"><input name="cover.idField" type="checkbox" /> 受験番号・氏名の欄を付ける</label>
+          <label>表紙の下に入れる一文<input name="cover.footer" type="text" /></label>
+          <div class="two">
+            <label>表紙の組み方
+              <select name="cover.style" data-cover-extra>
+                <option value="standard">標準</option>
+                <option value="kyotsu">共通テスト（上の一文は枠で囲んで上に）</option>
+              </select>
+            </label>
+            <label>配点<input name="cover.points" type="text" placeholder="例: 100点" data-cover-extra /></label>
+          </div>
+          <label>科目名の右に入れる文字<input name="cover.subtitle" type="text" placeholder="例: 〔『数学Ⅰ，数学Ａ』〕" data-cover-extra /></label>
+          <label>裏表紙の注意（1 行に 1 項目。空なら裏表紙なし。「|」で始まる行は表）<textarea name="cover.backNotes" rows="3" data-cover-extra></textarea></label>
+          <label class="check"><input name="cover.pageNumber" type="checkbox" data-cover-extra /> 表紙にもページ番号を付ける（次のページを 2 ページ目にする）</label>
+        </fieldset>
+        <fieldset class="desktop-only">
+          <legend>TeX 環境（PDF 作成）</legend>
+          <div class="engine-row">
+            <input name="enginePath" type="text" placeholder="自動検出" />
+            <button type="button" id="sd-browse">参照…</button>
+          </div>
+          <p class="hint" id="sd-engine-hint"></p>
+        </fieldset>
+        <fieldset>
+          <legend>入力</legend>
+          <label class="check"><input name="autoHalfwidth" type="checkbox" /> 数式の中の全角英数字（ｘ＋１ など）を自動で半角にする</label>
+          <label class="check"><input name="autoUpdate" type="checkbox" /> 新しい版を自動で確かめる（「ヘルプ → 更新を確認」でいつでも確かめられます）</label>
+        </fieldset>
+        <div class="actions">
+          <span class="tb-spacer"></span>
+          <button type="button" id="sd-cancel">キャンセル</button>
+          <button type="submit" class="primary">OK</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Web 版の PDF 作成 -->
+    <div id="webpdf-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="wp-title">
+      <div class="modal webpdf-modal">
+        <h2 id="wp-title">PDF を作る（Web 版）</h2>
+        <p class="hint">Web 版ではこのブラウザの中で LaTeX を組めないので、次のどれかで PDF にします。</p>
+        <div class="wp-choices">
+          <button id="wp-overleaf" type="button" class="primary"><b>Overleaf で組む</b><span>LaTeX をそのまま Overleaf（オンラインの LaTeX エディタ）の新しいプロジェクトとして開き、LuaLaTeX で組みます。Overleaf のアカウント（無料）が要ります。</span></button>
+          <button id="wp-print" type="button"><b>簡易PDF</b><span>プレビューをそのまま印刷し、「PDF に保存」を選びます。TeX は要りませんが、見た目は PDF 作成と少し違います。</span></button>
+          <button id="wp-tex" type="button"><b>.tex を保存</b><span>手元の TeX（LuaLaTeX）でコンパイルできる LaTeX ファイルを保存します。</span></button>
+        </div>
+        <p class="hint">デスクトップ版なら、手元の TeX でそのまま PDF を作れます（<a href="https://github.com/WVYYYVW/GUI-LaTEX-Editor/releases/latest" target="_blank" rel="noopener">ダウンロード</a>）。</p>
+        <div class="wp-foot"><button id="wp-close" type="button">閉じる</button></div>
+      </div>
+    </div>
+
+    <!-- 問題の一覧表 -->
+    <div id="table-dialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pt-title">
+      <div class="modal table-modal">
+        <div class="pt-head">
+          <h2 id="pt-title">問題の一覧表</h2>
+          <span id="pt-summary" class="hint"></span>
+          <span class="tb-spacer"></span>
+          <button id="pt-close" type="button">閉じる</button>
+        </div>
+        <p class="hint">見出しをクリックすると並べ替えます。行をクリックするとその問題を開きます。難易度の ★ はここでも変えられます。</p>
+        <div class="pt-wrap"><table class="pt-table" id="pt-table"></table></div>
+      </div>
+    </div>
+
+    <div id="busy" class="overlay hidden"><div class="busy-box"><div class="spinner"></div><span id="busy-text">処理中…</span></div></div>
+    <div id="toast" class="toast hidden"></div>
+    <div id="ctx-menu" class="ctx-menu hidden"></div>
+
+  </body>
+</html>
